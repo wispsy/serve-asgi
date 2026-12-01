@@ -23,18 +23,21 @@ class Lifespan:
         self._outgoing: asyncio.Queue[Event] = asyncio.Queue(maxsize=1)
         self._task: asyncio.Task | None = None
         self._phase = "new"
+        self._responded = False
 
     async def _send(self, event: Event) -> None:
         if event.get("type") not in (
             f"lifespan.{self._phase}.complete", f"lifespan.{self._phase}.failed"
         ):
             raise LifespanError("unexpected lifespan event")
-        if self._outgoing.full():
+        if self._responded or self._outgoing.full():
             raise LifespanError("duplicate lifespan response")
+        self._responded = True
         self._outgoing.put_nowait(event)
 
     async def _exchange(self, phase: str) -> bool:
         self._phase = phase
+        self._responded = False
         self._incoming.put_nowait({"type": f"lifespan.{phase}"})
         reply = asyncio.create_task(self._outgoing.get())
         try:
