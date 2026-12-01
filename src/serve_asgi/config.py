@@ -1,0 +1,34 @@
+"""Explicit resource budgets for the initial server profile."""
+
+import math
+from dataclasses import dataclass
+from typing import Literal
+
+
+@dataclass(frozen=True, slots=True)
+class Config:
+    host: str = "127.0.0.1"
+    port: int = 8000
+    limit_concurrency: int = 128
+    max_header_bytes: int = 16_384
+    max_body_bytes: int = 1_048_576
+    timeout_request: float = 10.0
+    timeout_shutdown: float = 5.0
+    timeout_lifespan: float = 5.0
+    lifespan: Literal["auto", "on", "off"] = "auto"
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.host, str) or not self.host:
+            raise ValueError("host must be a nonempty string")
+        if type(self.port) is not int or not 0 <= self.port <= 65535:
+            raise ValueError("port must be an integer between 0 and 65535")
+        for name in ("limit_concurrency", "max_header_bytes", "max_body_bytes"):
+            value = getattr(self, name)
+            if type(value) is not int or value <= 0:
+                raise ValueError(f"{name} must be a positive integer")
+        for name in ("timeout_request", "timeout_shutdown", "timeout_lifespan"):
+            value = getattr(self, name)
+            if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                raise ValueError(f"{name} must be a finite positive number")
+        if self.lifespan not in ("auto", "on", "off"):
+            raise ValueError("lifespan must be auto, on or off")
