@@ -1,5 +1,7 @@
 import asyncio
 import contextlib
+import socket
+import struct
 import unittest
 
 from serve_asgi import ClientDisconnected, Config, LifespanError, Server
@@ -155,6 +157,23 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(error=error), self.assertLogs("serve_asgi.server", level="ERROR"):
                 response = await self.request(server, [b"GET / HTTP/1.1\r\nHost: a\r\n\r\n"])
             self.assertTrue(response.startswith(b"HTTP/1.1 500"))
+
+    async def test_socket_reset_during_body_read_is_a_quiet_disconnect(self):
+        async def forbidden(*args):
+            self.fail("incomplete request reached application")
+
+        server, _ = await self.start(forbidden)
+        with self.assertNoLogs("serve_asgi.server", level="ERROR"):
+            _, writer = await asyncio.open_connection(*server.address[:2])
+            writer.write(b"POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 5\r\n\r\nx")
+            await writer.drain()
+            writer.get_extra_info("socket").setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            writer.transport.abort()
+            async with asyncio.timeout(1):
+                while server._tasks:
+                    await asyncio.sleep(0.01)
+            with contextlib.suppress(ConnectionError):
+                await writer.wait_closed()
 
     async def test_completed_response_has_disconnect_receive_and_send_error(self):
         async def app(scope, receive, send):
