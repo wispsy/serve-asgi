@@ -147,13 +147,14 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(response.startswith(b"HTTP/1.1 500"))
 
     async def test_application_os_error_is_reported_as_500(self):
-        async def app(*args):
-            raise FileNotFoundError("missing application resource")
+        for error in (FileNotFoundError, ConnectionError, ConnectionResetError):
+            async def app(*args):
+                raise error("application resource unavailable")
 
-        server, _ = await self.start(app)
-        with self.assertLogs("serve_asgi.server", level="ERROR"):
-            response = await self.request(server, [b"GET / HTTP/1.1\r\nHost: a\r\n\r\n"])
-        self.assertTrue(response.startswith(b"HTTP/1.1 500"))
+            server, _ = await self.start(app)
+            with self.subTest(error=error), self.assertLogs("serve_asgi.server", level="ERROR"):
+                response = await self.request(server, [b"GET / HTTP/1.1\r\nHost: a\r\n\r\n"])
+            self.assertTrue(response.startswith(b"HTTP/1.1 500"))
 
     async def test_completed_response_has_disconnect_receive_and_send_error(self):
         async def app(scope, receive, send):
