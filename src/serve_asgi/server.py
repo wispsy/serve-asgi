@@ -158,10 +158,15 @@ class Server:
                     head = await reader.readuntil(b"\r\n\r\n")
                 except asyncio.LimitOverrunError as exc:
                     raise HTTPError(431) from exc
+                except ConnectionError as exc:
+                    raise ClientDisconnected("client disconnected during request headers") from exc
                 if len(head) > self.config.max_header_bytes:
                     raise HTTPError(431)
                 scope, length = _request(head, self.config)
-                body = await reader.readexactly(length)
+                try:
+                    body = await reader.readexactly(length)
+                except ConnectionError as exc:
+                    raise ClientDisconnected("client disconnected during request body") from exc
                 scope.update(client=writer.get_extra_info("peername")[:2], server=writer.get_extra_info("sockname")[:2], state=self._lifespan.state.copy())
                 disconnected = asyncio.Event()
 
@@ -267,7 +272,7 @@ class Server:
         except TimeoutError:
             if not wire_started:
                 await self._error(writer, 408)
-        except (ClientDisconnected, ConnectionError):
+        except ClientDisconnected:
             pass
         except Exception:
             logger.exception("ASGI request failed")
