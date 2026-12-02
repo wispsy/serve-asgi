@@ -176,5 +176,6 @@ class ListenerTests(unittest.IsolatedAsyncioTestCase):
         with contextlib.suppress(OSError):
             await writer.wait_closed()
         self.assertEqual(len(self.scopes), 1)
-        self.assertFalse(server._tasks)
+        await asyncio.wait_for(asyncio.gather(*tuple(server._tasks)), 0.5)
+        self.assertEqual(server.status.connections, 0)
 

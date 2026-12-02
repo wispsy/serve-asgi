@@ -44,3 +44,5 @@ HTTP/1.1 persistence, incremental/chunked bodies, expectations, trailers and str
 [WebSocket behavior and qualification](websocket.md) defines ASGI events, framing, close semantics and the optional external test profile.
 
 [Listeners, TLS and proxy trust](listeners.md) covers injected Unix/inherited sockets, ownership and explicit reverse proxy trust.
+
+[Resource budgets and graceful shutdown](operations.md) describes flow control, lifecycle health and redacted event hooks.
