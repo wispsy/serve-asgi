@@ -1,5 +1,10 @@
 # Release notes
 
+## Application qualification — unreleased
+
+- Pinned installed Pretty Notebook profile over inherited TCP and Unix/nginx ingress, with actual auth, publication, upload/download, restart and retained-stack rollback checks.
+- Isolated candidate/rollback environments and sanitized source/artifact receipts on Linux/macOS.
+
 ## Operational budgets — unreleased
 
 - Admit TLS negotiations within the connection budget; cap global active requests and transport buffering.
