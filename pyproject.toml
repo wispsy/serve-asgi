@@ -29,4 +29,5 @@ source-include = ["tests/**", "docs/**", "scripts/**", "IMPLEMENTATION_PLAN.md",
 [dependency-groups]
 qualification = [
     "uvicorn==0.55.0",
+    "websockets==17.4",
 ]

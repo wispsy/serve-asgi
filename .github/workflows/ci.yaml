@@ -50,3 +50,6 @@ jobs:
           name: http-compatibility
           path: reports/http-profile.json
           if-no-files-found: error
+      - name: Compare WebSocket interoperability
+        if: matrix.os == 'ubuntu-latest'
+        run: uv run --locked --group qualification python scripts/compare_websocket.py

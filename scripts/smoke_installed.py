@@ -17,6 +17,18 @@ async def smoke():
         assert response.startswith(b"HTTP/1.1 200") and response.endswith(b"Hello from serve-asgi!\n")
         writer.close()
         await writer.wait_closed()
+        reader, writer = await asyncio.open_connection(*server.address[:2])
+        writer.write(b"GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n")
+        await writer.drain()
+        assert (await reader.readuntil(b"\r\n\r\n")).startswith(b"HTTP/1.1 101")
+        mask = b"abcd"
+        writer.write(b"\x81\x85" + mask + bytes(c ^ mask[i % 4] for i, c in enumerate(b"hello")))
+        assert await reader.readexactly(7) == b"\x81\x05hello"
+        close = b"\x03\xe8"
+        writer.write(b"\x88\x82" + mask + bytes(c ^ mask[i % 4] for i, c in enumerate(close)))
+        assert await reader.readexactly(4) == b"\x88\x02\x03\xe8"
+        writer.close()
+        await writer.wait_closed()
     finally:
         server.shutdown()
         await asyncio.wait_for(task, 3)

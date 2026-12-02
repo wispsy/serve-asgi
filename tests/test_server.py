@@ -75,7 +75,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             (b"GET / HTTP/1.1\r\nHost: a\r\nContent-Length: +1\r\n\r\n", 400),
             (b"GET / HTTP/1.1\r\nHost: a\r\nContent-Length: 5\r\n\r\n", 413),
             (b"GET / HTTP/1.1\r\nHost: a\r\nExpect: unsupported\r\n\r\n", 417),
-            (b"GET / HTTP/1.1\r\nHost: a\r\nUpgrade: websocket\r\n\r\n", 501),
+            (b"GET / HTTP/1.1\r\nHost: a\r\nUpgrade: unsupported\r\n\r\n", 501),
             (b"GET / HTTP/1.0\r\nHost: a\r\n\r\n", 505),
             (b"GET ftp://host/ HTTP/1.1\r\nHost: a\r\n\r\n", 400),
             (b"GET /bad%XX HTTP/1.1\r\nHost: a\r\n\r\n", 400),
