@@ -1,5 +1,10 @@
 # Release notes
 
+## Security qualification — unreleased
+
+- Frozen and seeded HTTP/WebSocket rejection corpora, sentinel pipeline guards and response-splitting regression coverage.
+- Linux/macOS ingress/reference agreement receipts and scheduled/manual security and Autobahn core workflows.
+
 ## Application qualification — unreleased
 
 - Pinned installed Pretty Notebook profile over inherited TCP and Unix/nginx ingress, with actual auth, publication, upload/download, restart and retained-stack rollback checks.

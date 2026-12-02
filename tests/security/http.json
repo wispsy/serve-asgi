@@ -1,0 +1,20 @@
+[
+  {"id":"content-length-and-transfer","headers":["Content-Length: 4","Transfer-Encoding: chunked"],"body":"0\r\n\r\n","before_app":true,"ingress":true},
+  {"id":"transfer-and-content-length","headers":["Transfer-Encoding: chunked","Content-Length: 4"],"body":"0\r\n\r\n","before_app":true,"ingress":true},
+  {"id":"duplicate-identical-length","headers":["Content-Length: 0","Content-Length: 0"],"body":"","before_app":true,"ingress":true},
+  {"id":"duplicate-conflicting-length","headers":["Content-Length: 0","Content-Length: 4"],"body":"body","before_app":true,"ingress":true},
+  {"id":"comma-length","headers":["Content-Length: 0, 0"],"body":"","before_app":true,"ingress":true},
+  {"id":"signed-length","headers":["Content-Length: +0"],"body":"","before_app":true,"ingress":true},
+  {"id":"length-internal-whitespace","headers":["Content-Length: 0 0"],"body":"","before_app":true,"ingress":true},
+  {"id":"length-name-whitespace","headers":["Content-Length : 0"],"body":"","before_app":true,"ingress":true},
+  {"id":"transfer-name-whitespace","headers":["Transfer-Encoding : chunked"],"body":"0\r\n\r\n","before_app":true,"ingress":true},
+  {"id":"duplicate-chunked","headers":["Transfer-Encoding: chunked, chunked"],"body":"0\r\n\r\n","before_app":true,"ingress":true},
+  {"id":"transfer-control-byte","headers":["Transfer-Encoding: \u000bchunked"],"body":"0\r\n\r\n","before_app":true,"ingress":true},
+  {"id":"obsolete-folding","headers":["X-Test: value"," Content-Length: 0"],"body":"","before_app":true,"ingress":true},
+  {"id":"header-null","headers":["X-Test: bad\u0000value"],"body":"","before_app":true,"ingress":true},
+  {"id":"header-bare-carriage-return","headers":["X-Test: bad\rvalue"],"body":"","before_app":true,"ingress":true},
+  {"id":"duplicate-host","headers":["Host: other.example"],"body":"","before_app":true,"ingress":true},
+  {"id":"invalid-chunk-size","headers":["Transfer-Encoding: chunked"],"body":"z\r\n","before_app":false,"ingress":true},
+  {"id":"invalid-chunk-terminator","headers":["Transfer-Encoding: chunked"],"body":"1\r\nxX\r\n0\r\n\r\n","before_app":false,"ingress":true},
+  {"id":"forbidden-trailer","headers":["Transfer-Encoding: chunked"],"body":"0\r\nAuthorization: forbidden\r\n\r\n","before_app":false,"ingress":false}
+]

@@ -48,3 +48,5 @@ HTTP/1.1 persistence, incremental/chunked bodies, expectations, trailers and str
 [Resource budgets and graceful shutdown](operations.md) describes flow control, lifecycle health and redacted event hooks.
 
 [Pretty Notebook staging qualification](prettynb-staging.md) records the pinned installed application, private ingress profile and retained server rollback.
+
+[Protocol and security gates](security-qualification.md) describes frozen/seeded corpora, nginx/reference agreement and scheduled protocol evidence.
