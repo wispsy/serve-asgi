@@ -1,0 +1,9 @@
+# Release notes
+
+## 0.1.0 — qualified foundation, unreleased
+
+- Standalone Python >=3.14 package with no external runtime dependencies.
+- Documented HTTP/ASGI scopes, bounded framing, application failures, deadlines and cooperative draining.
+- Locked build, Linux/macOS checks, isolated wheel/source execution and OIDC publishing workflow.
+
+This source label does not indicate a PyPI release. Production conformance, sustained-load guarantees and application deployment remain later qualification gates. See the coordinated implementation plan and the v0.1 qualification guide.

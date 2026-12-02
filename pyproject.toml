@@ -24,4 +24,9 @@ Issues = "https://github.com/wispsy/serve-asgi/issues"
 Documentation = "https://github.com/wispsy/serve-asgi/tree/main/docs"
 
 [tool.uv.build-backend]
-source-include = ["tests/**", "docs/**", "scripts/**", "IMPLEMENTATION_PLAN.md"]
+source-include = ["tests/**", "docs/**", "scripts/**", "IMPLEMENTATION_PLAN.md", "CHANGELOG.md"]
+
+[dependency-groups]
+qualification = [
+    "uvicorn==0.55.0",
+]
