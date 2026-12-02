@@ -1,0 +1,160 @@
+{
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "cpus": 10,
+  "source": "17ac6b480ba9c6e96383894308035c8c570c7f11",
+  "source_dirty": true,
+  "profile_sha256": "7e7b9d665e6d3eec608ce978a0ebf177b12a81dea8b286b88d068a244daa9b7a",
+  "seconds_per_lane": 60.0,
+  "clients": 8,
+  "budgets": {
+    "shutdown_seconds": 2.0,
+    "p99_seconds": 5.0,
+    "retained_growth_bytes": 8388608,
+    "bytes_per_idle_connection": 1048576
+  },
+  "passed": true,
+  "traced_bytes_per_idle_connection": 15724.0,
+  "measurement_scope": "Private loopback fixture; tracing/sampling enabled; latency keeps the final 4096 completions per lane.",
+  "startup_seconds": 0.059741083066910505,
+  "idle": {
+    "seconds": 678876.863728166,
+    "traced_bytes": 142433,
+    "traced_peak_bytes": 408073,
+    "peak_rss_bytes": 33767424,
+    "tasks": 26,
+    "descriptors": 16,
+    "server": {
+      "live": true,
+      "ready": true,
+      "draining": false,
+      "connections": 8,
+      "requests": 0,
+      "accepted": 8,
+      "rejected": 0,
+      "completed": 8
+    }
+  },
+  "lanes": {
+    "http": {
+      "operations": 185461,
+      "elapsed_seconds": 60.081578416982666,
+      "operations_per_second": 3086.8197022529885,
+      "latency": {
+        "p50_seconds": 0.0024992909748107195,
+        "p95_seconds": 0.0028108329279348254,
+        "p99_seconds": 0.0030449170153588057,
+        "max_seconds": 0.005556332995183766,
+        "samples": 4096
+      }
+    },
+    "sse": {
+      "operations": 25995,
+      "elapsed_seconds": 60.05739041697234,
+      "operations_per_second": 432.8359893681588,
+      "latency": {
+        "p50_seconds": 0.018986291950568557,
+        "p95_seconds": 0.02186266693752259,
+        "p99_seconds": 0.026074834051541984,
+        "max_seconds": 0.04996333399321884,
+        "samples": 4096
+      }
+    },
+    "websocket": {
+      "operations": 171913,
+      "elapsed_seconds": 60.18802329094615,
+      "operations_per_second": 2856.265924683727,
+      "latency": {
+        "p50_seconds": 0.002746041980572045,
+        "p95_seconds": 0.002997333067469299,
+        "p99_seconds": 0.0052336250664666295,
+        "max_seconds": 0.005681417067535222,
+        "samples": 4096
+      }
+    }
+  },
+  "retained": [
+    {
+      "seconds": 678937.053995083,
+      "traced_bytes": 77795,
+      "traced_peak_bytes": 525445,
+      "peak_rss_bytes": 34111488,
+      "tasks": 2,
+      "descriptors": 8,
+      "server": {
+        "live": true,
+        "ready": true,
+        "draining": false,
+        "connections": 0,
+        "requests": 0,
+        "accepted": 16,
+        "rejected": 0,
+        "completed": 185469
+      }
+    },
+    {
+      "seconds": 678997.220123458,
+      "traced_bytes": 78854,
+      "traced_peak_bytes": 525445,
+      "peak_rss_bytes": 34111488,
+      "tasks": 2,
+      "descriptors": 8,
+      "server": {
+        "live": true,
+        "ready": true,
+        "draining": false,
+        "connections": 0,
+        "requests": 0,
+        "accepted": 24,
+        "rejected": 0,
+        "completed": 211464
+      }
+    },
+    {
+      "seconds": 679057.524125708,
+      "traced_bytes": 78716,
+      "traced_peak_bytes": 620950,
+      "peak_rss_bytes": 34111488,
+      "tasks": 2,
+      "descriptors": 8,
+      "server": {
+        "live": true,
+        "ready": true,
+        "draining": false,
+        "connections": 0,
+        "requests": 0,
+        "accepted": 32,
+        "rejected": 0,
+        "completed": 211472
+      }
+    }
+  ],
+  "stop": {
+    "shutdown_seconds": 0.303960790974088,
+    "sample": {
+      "seconds": 679057.95115675,
+      "traced_bytes": 78112,
+      "traced_peak_bytes": 1196923,
+      "peak_rss_bytes": 34111488,
+      "tasks": 1,
+      "descriptors": 7,
+      "server": {
+        "live": false,
+        "ready": false,
+        "draining": false,
+        "connections": 0,
+        "requests": 0,
+        "accepted": 36,
+        "rejected": 0,
+        "completed": 211476
+      }
+    }
+  },
+  "hardware": {
+    "cpu_model": "Apple M2 Pro",
+    "logical_cpus": 10,
+    "memory_bytes": 17179869184
+  },
+  "hardware_note": "CPU/RAM captured on the same host after the measured run; original profile identity retained."
+}

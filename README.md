@@ -13,3 +13,5 @@ uv run python -m unittest discover -s tests -v
 ```
 
 [Development and releases](docs/development.md) describes testing, artifact checks and Trusted Publishing. Protocol/security/production claims depend on their explicit qualification issues.
+
+[Sustained load and resource qualification](docs/load.md) provides isolated HTTP/SSE/WebSocket measurements, finite regression budgets and retained soak receipts.
