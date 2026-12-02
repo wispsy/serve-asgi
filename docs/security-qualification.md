@@ -1,6 +1,6 @@
 # Protocol and security regression gates
 
-This gate automates the supported HTTP/1.1, ASGI 2.5 and base WebSocket profile. It does not assert complete RFC conformance, production isolation or sustained-load qualification. The protocol basis is [RFC 9112 framing](https://www.rfc-editor.org/rfc/rfc9112.html#name-message-body-length), [RFC 6455 framing/control rules](https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5) and the [ASGI HTTP/WebSocket specification](https://asgi.readthedocs.io/en/latest/specs/www.html).
+This gate automates the supported HTTP/1.1, ASGI 3.0 with HTTP/WebSocket sub-specification 2.5, and base WebSocket profile. It does not assert complete RFC conformance, production isolation or sustained-load qualification. The protocol basis is [RFC 9112 framing](https://www.rfc-editor.org/rfc/rfc9112.html#name-message-body-length), [RFC 6455 framing/control rules](https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5) and the [ASGI HTTP/WebSocket specification](https://asgi.readthedocs.io/en/latest/specs/www.html).
 
 ## Reproducible corpus and mutations
 

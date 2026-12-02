@@ -1,5 +1,11 @@
 # Release notes
 
+## Core stable contract — unreleased
+
+- Versioned public constructors/methods/dataclasses, coroutine boundaries and expanded ASGI type alias contract checks from source and installed artifacts.
+- Compatibility/deprecation and private security reporting policy with explicit supported protocol/platform limits.
+- Stable qualification review across installation, conformance, security, finite load/soak and installed application rollback.
+
 ## Operator configuration — unreleased
 
 - Strict TOML and complete CLI budget configuration with explicit precedence and validation-only checks.

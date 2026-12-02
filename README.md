@@ -17,3 +17,5 @@ uv run python -m unittest discover -s tests -v
 [Sustained load and resource qualification](docs/load.md) provides isolated HTTP/SSE/WebSocket measurements, finite regression budgets and retained soak receipts.
 
 [Configuration and operator guide](docs/operator-guide.md) covers strict TOML/CLI precedence, redacted diagnostics, certificates, tuning and incident/upgrade exercises.
+
+[Core compatibility and guarantees](docs/stability.md) records the v1 API, supported protocol/platform matrix and stable qualification boundaries.

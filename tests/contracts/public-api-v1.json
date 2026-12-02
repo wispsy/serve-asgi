@@ -1,0 +1,327 @@
+{
+  "ASGIApp": {
+    "alias": {
+      "ASGIApp": {
+        "arguments": [
+          [
+            {
+              "Scope": {
+                "arguments": [
+                  "<class 'str'>",
+                  "typing.Any"
+                ],
+                "origin": "<class 'dict'>"
+              }
+            },
+            {
+              "Receive": {
+                "arguments": [
+                  [],
+                  {
+                    "arguments": [
+                      {
+                        "Event": {
+                          "arguments": [
+                            "<class 'str'>",
+                            "typing.Any"
+                          ],
+                          "origin": "<class 'dict'>"
+                        }
+                      }
+                    ],
+                    "origin": "<class 'collections.abc.Awaitable'>"
+                  }
+                ],
+                "origin": "<class 'collections.abc.Callable'>"
+              }
+            },
+            {
+              "Send": {
+                "arguments": [
+                  [
+                    {
+                      "Event": {
+                        "arguments": [
+                          "<class 'str'>",
+                          "typing.Any"
+                        ],
+                        "origin": "<class 'dict'>"
+                      }
+                    }
+                  ],
+                  {
+                    "arguments": [
+                      "None"
+                    ],
+                    "origin": "<class 'collections.abc.Awaitable'>"
+                  }
+                ],
+                "origin": "<class 'collections.abc.Callable'>"
+              }
+            }
+          ],
+          {
+            "arguments": [
+              "None"
+            ],
+            "origin": "<class 'collections.abc.Awaitable'>"
+          }
+        ],
+        "origin": "<class 'collections.abc.Callable'>"
+      }
+    },
+    "async": false,
+    "signature": null
+  },
+  "ClientDisconnected": {
+    "async": false,
+    "bases": [
+      "builtins.OSError"
+    ],
+    "members": {},
+    "signature": null
+  },
+  "Config": {
+    "async": false,
+    "bases": [
+      "builtins.object"
+    ],
+    "fields": [
+      "host",
+      "port",
+      "limit_concurrency",
+      "limit_requests",
+      "read_buffer_bytes",
+      "write_buffer_bytes",
+      "max_header_bytes",
+      "max_body_bytes",
+      "max_chunk_bytes",
+      "max_trailer_bytes",
+      "max_requests",
+      "max_ws_message_bytes",
+      "max_ws_queue",
+      "timeout_request",
+      "timeout_body",
+      "timeout_keep_alive",
+      "timeout_write",
+      "timeout_response",
+      "timeout_ws_idle",
+      "timeout_ws_ping",
+      "timeout_ws_pong",
+      "timeout_ws_close",
+      "timeout_shutdown",
+      "timeout_lifespan",
+      "timeout_tls_handshake",
+      "timeout_tls_shutdown",
+      "trusted_proxies",
+      "lifespan"
+    ],
+    "frozen": true,
+    "members": {},
+    "signature": "(host: str = '127.0.0.1', port: int = 8000, limit_concurrency: int = 128, limit_requests: int = 128, read_buffer_bytes: int = 65536, write_buffer_bytes: int = 65536, max_header_bytes: int = 16384, max_body_bytes: int = 1048576, max_chunk_bytes: int = 65536, max_trailer_bytes: int = 16384, max_requests: int = 100, max_ws_message_bytes: int = 1048576, max_ws_queue: int = 16, timeout_request: float = 10.0, timeout_body: float = 10.0, timeout_keep_alive: float = 5.0, timeout_write: float = 10.0, timeout_response: float = 300.0, timeout_ws_idle: float = 60.0, timeout_ws_ping: float = 20.0, timeout_ws_pong: float = 10.0, timeout_ws_close: float = 1.0, timeout_shutdown: float = 5.0, timeout_lifespan: float = 5.0, timeout_tls_handshake: float = 5.0, timeout_tls_shutdown: float = 1.0, trusted_proxies: tuple[str, ...] = (), lifespan: Literal['auto', 'on', 'off'] = 'auto') -> None"
+  },
+  "Lifespan": {
+    "async": false,
+    "bases": [
+      "builtins.object"
+    ],
+    "members": {
+      "__aenter__": {
+        "async": true,
+        "signature": "(self) -> 'Lifespan'"
+      },
+      "__aexit__": {
+        "async": true,
+        "signature": "(self, *exc: object) -> None"
+      },
+      "start": {
+        "async": true,
+        "signature": "(self) -> None"
+      },
+      "stop": {
+        "async": true,
+        "signature": "(self) -> None"
+      }
+    },
+    "signature": "(app: ASGIApp, config: serve_asgi.config.Config) -> None"
+  },
+  "LifespanError": {
+    "async": false,
+    "bases": [
+      "builtins.RuntimeError"
+    ],
+    "members": {},
+    "signature": null
+  },
+  "Listener": {
+    "async": false,
+    "bases": [
+      "builtins.object"
+    ],
+    "members": {
+      "start": {
+        "async": true,
+        "signature": "(self, loop, protocol, config, **options)"
+      }
+    },
+    "signature": "(*, path=None, fd=None, mode=384)"
+  },
+  "Receive": {
+    "alias": {
+      "Receive": {
+        "arguments": [
+          [],
+          {
+            "arguments": [
+              {
+                "Event": {
+                  "arguments": [
+                    "<class 'str'>",
+                    "typing.Any"
+                  ],
+                  "origin": "<class 'dict'>"
+                }
+              }
+            ],
+            "origin": "<class 'collections.abc.Awaitable'>"
+          }
+        ],
+        "origin": "<class 'collections.abc.Callable'>"
+      }
+    },
+    "async": false,
+    "signature": null
+  },
+  "Scope": {
+    "alias": {
+      "Scope": {
+        "arguments": [
+          "<class 'str'>",
+          "typing.Any"
+        ],
+        "origin": "<class 'dict'>"
+      }
+    },
+    "async": false,
+    "signature": null
+  },
+  "Send": {
+    "alias": {
+      "Send": {
+        "arguments": [
+          [
+            {
+              "Event": {
+                "arguments": [
+                  "<class 'str'>",
+                  "typing.Any"
+                ],
+                "origin": "<class 'dict'>"
+              }
+            }
+          ],
+          {
+            "arguments": [
+              "None"
+            ],
+            "origin": "<class 'collections.abc.Awaitable'>"
+          }
+        ],
+        "origin": "<class 'collections.abc.Callable'>"
+      }
+    },
+    "async": false,
+    "signature": null
+  },
+  "Server": {
+    "async": false,
+    "bases": [
+      "builtins.object"
+    ],
+    "members": {
+      "run": {
+        "async": false,
+        "signature": "(self) -> None"
+      },
+      "serve": {
+        "async": true,
+        "signature": "(self) -> None"
+      },
+      "shutdown": {
+        "async": false,
+        "signature": "(self) -> None"
+      },
+      "status": {
+        "property": "(self) -> serve_asgi.diagnostics.ServerStatus",
+        "writable": false
+      }
+    },
+    "signature": "(app: str | ASGIApp, config: serve_asgi.config.Config | None = None, *, listener: serve_asgi.listeners.Listener | None = None, ssl_context: ssl.SSLContext | None = None, observer=None) -> None"
+  },
+  "ServerEvent": {
+    "async": false,
+    "bases": [
+      "builtins.object"
+    ],
+    "fields": [
+      "name",
+      "connection_id",
+      "request_id",
+      "status"
+    ],
+    "frozen": true,
+    "members": {},
+    "signature": "(name: str, connection_id: str | None, request_id: str | None, status: serve_asgi.diagnostics.ServerStatus) -> None"
+  },
+  "ServerStatus": {
+    "async": false,
+    "bases": [
+      "builtins.object"
+    ],
+    "fields": [
+      "live",
+      "ready",
+      "draining",
+      "connections",
+      "requests",
+      "accepted",
+      "rejected",
+      "completed"
+    ],
+    "frozen": true,
+    "members": {},
+    "signature": "(live: bool, ready: bool, draining: bool, connections: int, requests: int, accepted: int, rejected: int, completed: int) -> None"
+  },
+  "Settings": {
+    "async": false,
+    "bases": [
+      "builtins.object"
+    ],
+    "fields": [
+      "config",
+      "app",
+      "unix",
+      "fd",
+      "certfile",
+      "keyfile",
+      "log_format",
+      "log_level"
+    ],
+    "frozen": true,
+    "members": {
+      "listener": {
+        "async": false,
+        "signature": "(self)"
+      }
+    },
+    "signature": "(config: serve_asgi.config.Config = <factory>, app: str | None = None, unix: str | None = None, fd: int | None = None, certfile: str | None = None, keyfile: str | None = None, log_format: str = 'text', log_level: str = 'INFO') -> None"
+  },
+  "load_app": {
+    "async": false,
+    "signature": "(reference: str | ASGIApp) -> ASGIApp"
+  },
+  "load_settings": {
+    "async": false,
+    "signature": "(path: str | pathlib.Path | None = None, *, overrides: dict | None = None) -> serve_asgi.settings.Settings"
+  }
+}
