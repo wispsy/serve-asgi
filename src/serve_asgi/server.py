@@ -5,10 +5,13 @@ import contextlib
 from http import HTTPStatus
 import logging
 import signal
+import ssl
 
 from .config import Config
 from .lifespan import Lifespan
 from .loading import load_app
+from .listeners import Listener
+from .proxy import apply_proxy
 from .types import ASGIApp
 from .http import Body, ClientDisconnected, HTTPError, Input, Response, parse_request, tokens
 from .websocket import WebSocket
@@ -19,16 +22,20 @@ logger = logging.getLogger(__name__)
 class Server:
     """Single-use TCP server with finite request and cooperative shutdown budgets."""
 
-    def __init__(self, app: str | ASGIApp, config: Config | None = None) -> None:
+    def __init__(self, app: str | ASGIApp, config: Config | None = None, *, listener: Listener | None = None, ssl_context: ssl.SSLContext | None = None) -> None:
         self.app = load_app(app)
         self.config = config or Config()
+        if ssl_context is not None and (not isinstance(ssl_context, ssl.SSLContext) or ssl_context.protocol != ssl.PROTOCOL_TLS_SERVER):
+            raise ValueError("ssl_context must be an SSLContext for TLS servers")
+        self.listener, self.ssl_context = listener, ssl_context
         self.started = asyncio.Event()
-        self.address: tuple | None = None
+        self.address: tuple | str | None = None
         self._stop = asyncio.Event()
         self._tasks: set[asyncio.Task] = set()
         self._listener: asyncio.Server | None = None
         self._lifespan = Lifespan(self.app, self.config)
         self._used = False
+        self._cleanup_listener = lambda: None
 
     def shutdown(self) -> None:
         """Request a drain from the serving event loop."""
@@ -52,9 +59,15 @@ class Server:
             def protocol():
                 reader = Input(self.config.max_header_bytes)
                 return asyncio.StreamReaderProtocol(reader, self._accept, loop=loop)
-            self._listener = await loop.create_server(
-                protocol, self.config.host, self.config.port, backlog=self.config.limit_concurrency,
-            )
+            options = {"ssl": self.ssl_context}
+            if self.ssl_context is not None:
+                options.update(ssl_handshake_timeout=self.config.timeout_tls_handshake, ssl_shutdown_timeout=self.config.timeout_tls_shutdown)
+            if self.listener is None:
+                self._listener = await loop.create_server(
+                    protocol, self.config.host, self.config.port, backlog=self.config.limit_concurrency, **options,
+                )
+            else:
+                self._listener, self._cleanup_listener = await self.listener.start(loop, protocol, self.config, **options)
             self.address = self._listener.sockets[0].getsockname()
             self.started.set()
             logger.info("Listening on %s", self.address)
@@ -70,7 +83,10 @@ class Server:
                 await asyncio.gather(*pending, return_exceptions=True)
             if self._listener is not None:
                 await self._listener.wait_closed()
-            await self._lifespan.stop()
+            try:
+                await self._lifespan.stop()
+            finally:
+                self._cleanup_listener()
 
     async def _error(self, writer: asyncio.StreamWriter, status: int) -> None:
         with contextlib.suppress(OSError, TimeoutError):
@@ -117,7 +133,12 @@ class Server:
                         raise HTTPError(400) from exc
                     break
                 scope, length, chunked, expect, close = parse_request(head, self.config)
-                scope.update(client=writer.get_extra_info("peername")[:2], server=writer.get_extra_info("sockname")[:2], state=self._lifespan.state.copy())
+                peer, local = writer.get_extra_info("peername"), writer.get_extra_info("sockname")
+                scope.update(client=peer[:2] if isinstance(peer, tuple) else None,
+                             server=local[:2] if isinstance(local, tuple) else None,
+                             scheme="https" if writer.get_extra_info("ssl_object") is not None else "http",
+                             state=self._lifespan.state.copy())
+                apply_proxy(scope, self.config.trusted_proxies)
                 upgrades = [v.lower() for k, v in scope["headers"] if k == b"upgrade"]
                 if upgrades:
                     if b"websocket" not in tokens(upgrades):

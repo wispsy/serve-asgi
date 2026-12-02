@@ -1,5 +1,10 @@
 # Release notes
 
+## Listener composition — unreleased
+
+- Unix and inherited TCP/Unix listeners with explicit ownership and safe path cleanup.
+- Injected platform TLS contexts, bounded handshakes and explicit reverse proxy address/scheme trust.
+
 ## WebSocket core — unreleased
 
 - RFC 6455 base framing and ASGI 2.5 messages, bounded queues, fragmentation, heartbeat and close handling.

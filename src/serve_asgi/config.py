@@ -1,6 +1,7 @@
 """Explicit resource budgets for the initial server profile."""
 
 import math
+from ipaddress import ip_network
 from dataclasses import dataclass
 from typing import Literal
 
@@ -27,6 +28,9 @@ class Config:
     timeout_ws_close: float = 1.0
     timeout_shutdown: float = 5.0
     timeout_lifespan: float = 5.0
+    timeout_tls_handshake: float = 5.0
+    timeout_tls_shutdown: float = 1.0
+    trusted_proxies: tuple[str, ...] = ()
     lifespan: Literal["auto", "on", "off"] = "auto"
 
     def __post_init__(self) -> None:
@@ -38,9 +42,16 @@ class Config:
             value = getattr(self, name)
             if type(value) is not int or value <= 0:
                 raise ValueError(f"{name} must be a positive integer")
-        for name in ("timeout_request", "timeout_shutdown", "timeout_lifespan", "timeout_keep_alive", "timeout_write", "timeout_response", "timeout_ws_idle", "timeout_ws_ping", "timeout_ws_pong", "timeout_ws_close"):
+        for name in ("timeout_request", "timeout_shutdown", "timeout_lifespan", "timeout_keep_alive", "timeout_write", "timeout_response", "timeout_ws_idle", "timeout_ws_ping", "timeout_ws_pong", "timeout_ws_close", "timeout_tls_handshake", "timeout_tls_shutdown"):
             value = getattr(self, name)
             if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be a finite positive number")
         if self.lifespan not in ("auto", "on", "off"):
             raise ValueError("lifespan must be auto, on or off")
+        if not isinstance(self.trusted_proxies, tuple):
+            raise ValueError("trusted_proxies must be an immutable tuple")
+        for network in self.trusted_proxies:
+            if not isinstance(network, str):
+                raise ValueError("trusted proxies must be IP addresses, CIDRs or unix")
+            if network != "unix":
+                ip_network(network, strict=False)
