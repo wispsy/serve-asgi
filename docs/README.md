@@ -46,3 +46,5 @@ HTTP/1.1 persistence, incremental/chunked bodies, expectations, trailers and str
 [Listeners, TLS and proxy trust](listeners.md) covers injected Unix/inherited sockets, ownership and explicit reverse proxy trust.
 
 [Resource budgets and graceful shutdown](operations.md) describes flow control, lifecycle health and redacted event hooks.
+
+[Pretty Notebook staging qualification](prettynb-staging.md) records the pinned installed application, private ingress profile and retained server rollback.
