@@ -88,7 +88,7 @@ class WebSocket:
             except (OSError, RuntimeError, TimeoutError) as exc:
                 raise ClientDisconnected("WebSocket transport is closed") from exc
 
-    async def read_frame(self):
+    async def read_frame(self, message_opcode=None, decoder=None, message_size=0):
         async with asyncio.timeout(self.config.timeout_ws_idle):
             first, second = await self.reader.readexactly(2)
             final, opcode = bool(first & 0x80), first & 15
@@ -107,16 +107,41 @@ class WebSocket:
                     raise ProtocolError()
             if length > self.config.max_ws_message_bytes:
                 raise ProtocolError(1009)
+            data_frame = opcode < 8 and not self.sent_close
+            if data_frame:
+                if opcode == 0 and message_opcode is None or opcode in (1, 2) and message_opcode is not None:
+                    raise ProtocolError()
+                if message_size + length > self.config.max_ws_message_bytes:
+                    raise ProtocolError(1009)
+                if opcode in (1, 2):
+                    decoder = codecs.getincrementaldecoder("utf-8")() if opcode == 1 else None
             mask = await self.reader.readexactly(4)
-            payload = await self.reader.readexactly(length)
-            return final, opcode, bytes(byte ^ mask[index % 4] for index, byte in enumerate(payload))
+            payload = bytearray()
+            while len(payload) < length:
+                wire = await self.reader.read(min(length - len(payload), self.config.max_chunk_bytes))
+                if not wire:
+                    raise asyncio.IncompleteReadError(bytes(payload), length)
+                offset = len(payload)
+                piece = bytes(byte ^ mask[(offset + index) % 4] for index, byte in enumerate(wire))
+                if data_frame and decoder is not None:
+                    try:
+                        decoder.decode(piece, final=final and offset + len(piece) == length)
+                    except UnicodeDecodeError as exc:
+                        raise ProtocolError(1007) from exc
+                payload.extend(piece)
+            if data_frame and decoder is not None and length == 0:
+                try:
+                    decoder.decode(b"", final=final)
+                except UnicodeDecodeError as exc:
+                    raise ProtocolError(1007) from exc
+            return final, opcode, bytes(payload), decoder
 
     async def read_messages(self):
         message = bytearray()
         message_opcode = decoder = None
         try:
             while True:
-                final, opcode, payload = await self.read_frame()
+                final, opcode, payload, decoder = await self.read_frame(message_opcode, decoder, len(message))
                 if opcode == 8:
                     if len(payload) == 1:
                         raise ProtocolError()
@@ -150,14 +175,8 @@ class WebSocket:
                     if message_opcode is not None:
                         raise ProtocolError()
                     message_opcode = opcode
-                    decoder = codecs.getincrementaldecoder("utf-8")() if opcode == 1 else None
                 if len(message) + len(payload) > self.config.max_ws_message_bytes:
                     raise ProtocolError(1009)
-                if decoder is not None:
-                    try:
-                        decoder.decode(payload, final=final)
-                    except UnicodeDecodeError as exc:
-                        raise ProtocolError(1007) from exc
                 message.extend(payload)
                 if final:
                     event = {"type": "websocket.receive"}

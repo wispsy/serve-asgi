@@ -111,6 +111,14 @@ class WebSocketTests(unittest.IsolatedAsyncioTestCase):
             writer.write(wire)
             self.assertEqual(struct.unpack("!H", (await read_frame(reader))[2][:2])[0], code)
 
+    async def test_invalid_utf8_is_rejected_before_the_declared_frame_is_complete(self):
+        server, _ = await self.start(echo)
+        reader, writer, _ = await self.connect(server)
+        wire = frame(1, b"start\xe2(tail-not-sent")
+        writer.write(wire[:6 + len(b"start\xe2(")])
+        result = await read_frame(reader)
+        self.assertEqual((result[1], struct.unpack("!H", result[2][:2])[0]), (8, 1007))
+
     async def test_close_code_and_reason_reach_asgi(self):
         events = []
         async def app(scope, receive, send):
