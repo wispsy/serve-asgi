@@ -231,7 +231,7 @@ class Server:
         except ClientDisconnected:
             pass
         except Exception:
-            logger.exception("ASGI request failed")
+            logger.error("ASGI request failed", extra={"connection_id": connection_id, "request_id": request_id})
             if response is None or not response.wire_started:
                 await self._error(writer, 500)
         finally:

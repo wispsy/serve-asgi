@@ -1,5 +1,10 @@
 # Release notes
 
+## Operator configuration — unreleased
+
+- Strict TOML and complete CLI budget configuration with explicit precedence and validation-only checks.
+- Structured JSON serving logs omit exception text; operator guidance covers trust, capacity, telemetry and rollback.
+
 ## Sustained load qualification — unreleased
 
 - Isolated HTTP/SSE/WebSocket workloads with correctness, latency, task, descriptor, memory and drain gates.

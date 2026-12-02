@@ -43,3 +43,7 @@ import subprocess
 import sys
 result = subprocess.run([sys.executable, "-I", "-m", 'serve_asgi', *['--check-app', 'serve_asgi:missing']], capture_output=True)
 assert result.returncode == 2
+
+assert serve_asgi.load_settings(overrides={"port": 0, "limit_requests": 2}).config.limit_requests == 2
+result = subprocess.run([sys.executable, "-I", "-m", "serve_asgi", "--check-config", "--port", "0"], capture_output=True)
+assert result.returncode == 0 and b"valid" in result.stdout
