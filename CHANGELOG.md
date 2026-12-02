@@ -1,5 +1,10 @@
 # Release notes
 
+## Core HTTP — unreleased
+
+- Persistent ordered HTTP/1.1, incremental/chunked input, expectations, trailers, SSE and bounded file streaming.
+- Separate input, response, idle and write deadlines; transport EOF observation preserves pipelined bytes.
+
 ## 0.1.0 — qualified foundation, unreleased
 
 - Standalone Python >=3.14 package with no external runtime dependencies.

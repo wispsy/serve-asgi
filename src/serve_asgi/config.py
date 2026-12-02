@@ -12,7 +12,13 @@ class Config:
     limit_concurrency: int = 128
     max_header_bytes: int = 16_384
     max_body_bytes: int = 1_048_576
+    max_chunk_bytes: int = 65_536
+    max_trailer_bytes: int = 16_384
+    max_requests: int = 100
     timeout_request: float = 10.0
+    timeout_keep_alive: float = 5.0
+    timeout_write: float = 10.0
+    timeout_response: float = 300.0
     timeout_shutdown: float = 5.0
     timeout_lifespan: float = 5.0
     lifespan: Literal["auto", "on", "off"] = "auto"
@@ -22,11 +28,11 @@ class Config:
             raise ValueError("host must be a nonempty string")
         if type(self.port) is not int or not 0 <= self.port <= 65535:
             raise ValueError("port must be an integer between 0 and 65535")
-        for name in ("limit_concurrency", "max_header_bytes", "max_body_bytes"):
+        for name in ("limit_concurrency", "max_header_bytes", "max_body_bytes", "max_chunk_bytes", "max_trailer_bytes", "max_requests"):
             value = getattr(self, name)
             if type(value) is not int or value <= 0:
                 raise ValueError(f"{name} must be a positive integer")
-        for name in ("timeout_request", "timeout_shutdown", "timeout_lifespan"):
+        for name in ("timeout_request", "timeout_shutdown", "timeout_lifespan", "timeout_keep_alive", "timeout_write", "timeout_response"):
             value = getattr(self, name)
             if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be a finite positive number")

@@ -11,7 +11,7 @@ async def smoke():
     await asyncio.wait_for(server.started.wait(), 3)
     try:
         reader, writer = await asyncio.open_connection(*server.address[:2])
-        writer.write(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        writer.write(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
         await writer.drain()
         response = await asyncio.wait_for(reader.read(), 3)
         assert response.startswith(b"HTTP/1.1 200") and response.endswith(b"Hello from serve-asgi!\n")
@@ -25,7 +25,7 @@ asyncio.run(smoke())
 import runpy
 from pathlib import Path
 profile = runpy.run_path(str(Path(__file__).with_name("http_profile.py")))
-assert len(asyncio.run(profile["exercise"]())) == 6
+assert len(asyncio.run(profile["exercise"]())) == 9
 
 import subprocess
 import sys
