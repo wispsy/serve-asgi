@@ -52,3 +52,5 @@ HTTP/1.1 persistence, incremental/chunked bodies, expectations, trailers and str
 [Protocol and security gates](security-qualification.md) describes frozen/seeded corpora, nginx/reference agreement and scheduled protocol evidence.
 
 [Load and soak qualification](load.md) records workloads, measurement scope, resource gates and repeatable baselines.
+
+[Configuration and operator guide](operator-guide.md) covers strict TOML/CLI precedence, redacted diagnostics, certificates, tuning and incident/upgrade exercises.

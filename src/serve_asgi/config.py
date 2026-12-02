@@ -60,4 +60,7 @@ class Config:
             if not isinstance(network, str):
                 raise ValueError("trusted proxies must be IP addresses, CIDRs or unix")
             if network != "unix":
-                ip_network(network, strict=False)
+                try:
+                    ip_network(network, strict=False)
+                except ValueError:
+                    raise ValueError("trusted proxies must be IP addresses, CIDRs or unix") from None
