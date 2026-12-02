@@ -40,3 +40,5 @@ Server("serve_asgi.demo:app", Config(port=8000)).run()
 ## Current HTTP behavior
 
 HTTP/1.1 persistence, incremental/chunked bodies, expectations, trailers and streaming are described in [the HTTP guide](http.md). The original one-request foundation profile remains recorded in the initial qualification guide as historical evidence.
+
+[WebSocket behavior and qualification](websocket.md) defines ASGI events, framing, close semantics and the optional external test profile.

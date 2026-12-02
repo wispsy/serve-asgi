@@ -10,7 +10,8 @@ from .config import Config
 from .lifespan import Lifespan
 from .loading import load_app
 from .types import ASGIApp
-from .http import Body, ClientDisconnected, HTTPError, Input, Response, parse_request
+from .http import Body, ClientDisconnected, HTTPError, Input, Response, parse_request, tokens
+from .websocket import WebSocket
 
 logger = logging.getLogger(__name__)
 
@@ -116,9 +117,15 @@ class Server:
                         raise HTTPError(400) from exc
                     break
                 scope, length, chunked, expect, close = parse_request(head, self.config)
-                if any(k == b"upgrade" for k, _ in scope["headers"]):
-                    raise HTTPError(501)
                 scope.update(client=writer.get_extra_info("peername")[:2], server=writer.get_extra_info("sockname")[:2], state=self._lifespan.state.copy())
+                upgrades = [v.lower() for k, v in scope["headers"] if k == b"upgrade"]
+                if upgrades:
+                    if b"websocket" not in tokens(upgrades):
+                        raise HTTPError(501)
+                    if scope["method"] != "GET" or length or chunked or expect:
+                        raise HTTPError(400)
+                    await WebSocket(self.app, scope, reader, writer, self.config, self._stop).run()
+                    break
                 body = Body(reader, writer, self.config, length, chunked, expect)
                 response = Response(writer, self.config, scope, body, close or number + 1 == self.config.max_requests)
                 deadline = asyncio.timeout(self.config.timeout_response)
