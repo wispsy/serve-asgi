@@ -9,6 +9,8 @@ on:
       - scripts/check_autobahn.py
       - .github/workflows/protocol.yaml
   workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
 
 permissions:
   contents: read

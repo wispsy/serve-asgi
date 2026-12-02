@@ -1,0 +1,71 @@
+name: Protocol security qualification
+
+on:
+  pull_request:
+    paths:
+      - src/serve_asgi/**
+      - tests/security/**
+      - tests/test_security.py
+      - scripts/security_profile.py
+      - .github/workflows/security.yaml
+  push:
+    branches: [main]
+    paths:
+      - src/serve_asgi/**
+      - tests/security/**
+      - tests/test_security.py
+      - scripts/security_profile.py
+      - .github/workflows/security.yaml
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: Seeded mutations per protocol (1-10000)
+        default: "1000"
+      seed:
+        description: Reproducible integer seed
+        default: "1729"
+  schedule:
+    - cron: "31 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    name: Security (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    env:
+      CASES: ${{ github.event_name == 'pull_request' && '64' || inputs.cases || '1000' }}
+      SEED: ${{ inputs.seed || '1729' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
+      - name: Install locked qualification tools
+        run: |
+          python -m pip install uv==0.13.9
+          uv sync --locked --group qualification
+          python scripts/build_ingress.py "$RUNNER_TEMP/qualification-ingress"
+      - name: Verify corpus, ingress and reference agreement
+        run: uv run --locked --group qualification python scripts/security_profile.py --seed "$SEED" --cases "$CASES" --nginx "$RUNNER_TEMP/qualification-ingress/nginx-1.30.8/objs/nginx" --reference --output reports/security.json
+      - name: Verify proxy, cancellation and resource regression gates
+        run: uv run --locked python -W error -m unittest discover -s tests -q
+      - name: Retain reproducible security evidence
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: security-${{ matrix.os }}
+          path: reports/security.json
+          if-no-files-found: error
