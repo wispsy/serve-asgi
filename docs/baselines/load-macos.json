@@ -150,5 +150,11 @@
         "completed": 211476
       }
     }
-  }
+  },
+  "hardware": {
+    "cpu_model": "Apple M2 Pro",
+    "logical_cpus": 10,
+    "memory_bytes": 17179869184
+  },
+  "hardware_note": "CPU/RAM captured on the same host after the measured run; original profile identity retained."
 }

@@ -25,6 +25,26 @@ BUDGETS = {"shutdown_seconds": 2.0, "p99_seconds": 5.0,
            "retained_growth_bytes": 8 * 1024**2, "bytes_per_idle_connection": 1024**2}
 
 
+def hardware():
+    cpu, memory = None, None
+    if sys.platform == "darwin":
+        try:
+            cpu = subprocess.check_output(["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"], text=True, timeout=2, stderr=subprocess.DEVNULL).strip()
+            memory = int(subprocess.check_output(["/usr/sbin/sysctl", "-n", "hw.memsize"], text=True, timeout=2, stderr=subprocess.DEVNULL))
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
+    elif sys.platform.startswith("linux"):
+        try:
+            for line in Path("/proc/cpuinfo").read_text().splitlines():
+                if line.split(":", 1)[0].strip() in ("model name", "Hardware"):
+                    cpu = line.split(":", 1)[1].strip()
+                    break
+            memory = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+        except (OSError, ValueError):
+            pass
+    return {"cpu_model": cpu, "logical_cpus": os.cpu_count(), "memory_bytes": memory}
+
+
 def require(value, label):
     if not value:
         raise AssertionError(label)
@@ -184,12 +204,20 @@ async def lane(kind, address, seconds, connections, sample, report):
     require(report[kind]["latency"]["p99_seconds"] <= BUDGETS["p99_seconds"], "latency budget")
 
 
+def resource_budgets(connections):
+    return {"extra_tasks": connections * 12 + 32, "extra_descriptors": connections * 4 + 16,
+            "extra_traced_bytes": 32 * 1024**2 + connections * 1024**2,
+            "extra_peak_rss_bytes": 128 * 1024**2 + connections * 1024**2}
+
+
 def check_resources(baseline, samples, connections):
+    budgets = resource_budgets(connections)
     for sample in samples:
-        require(sample["tasks"] <= baseline["tasks"] + connections * 12 + 32, "task budget")
+        require(sample["peak_rss_bytes"] <= baseline["peak_rss_bytes"] + budgets["extra_peak_rss_bytes"], "RSS growth budget")
+        require(sample["tasks"] <= baseline["tasks"] + budgets["extra_tasks"], "task budget")
         if baseline["descriptors"] is not None and sample["descriptors"] is not None:
-            require(sample["descriptors"] <= baseline["descriptors"] + connections * 4 + 16, "descriptor budget")
-        require(sample["traced_bytes"] <= baseline["traced_bytes"] + 32 * 1024**2 + connections * 1024**2, "live allocation budget")
+            require(sample["descriptors"] <= baseline["descriptors"] + budgets["extra_descriptors"], "descriptor budget")
+        require(sample["traced_bytes"] <= baseline["traced_bytes"] + budgets["extra_traced_bytes"], "live allocation budget")
 
 
 async def exercise(args, report):
@@ -268,6 +296,8 @@ def main():
         asyncio.run(worker(args.connections))
         return
     report = {"schema": 1, "passed": False, "platform": platform.platform(), "machine": platform.machine(),
+              "hardware": hardware(),
+              "resource_budgets": resource_budgets(args.connections),
               "python": platform.python_version(), "cpus": os.cpu_count(), "seconds_per_lane": args.seconds,
               "clients": args.connections, "budgets": BUDGETS,
               "source": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),

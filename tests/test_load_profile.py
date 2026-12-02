@@ -16,13 +16,13 @@ class LoadGateTests(unittest.TestCase):
             profile.latency([])
 
     def test_resource_gate_fails_each_independent_budget(self):
-        baseline = {"tasks": 3, "descriptors": 10, "traced_bytes": 100}
+        baseline = {"tasks": 3, "descriptors": 10, "traced_bytes": 100, "peak_rss_bytes": 1}
         profile.check_resources(baseline, [baseline], 1)
         for field, value, label in (("tasks", 100, "task"), ("descriptors", 100, "descriptor"),
-                                    ("traced_bytes", 40 * 1024**2, "allocation")):
+                                    ("traced_bytes", 40 * 1024**2, "allocation"), ("peak_rss_bytes", 150 * 1024**2, "RSS")):
             with self.subTest(field=field), self.assertRaisesRegex(AssertionError, label):
                 profile.check_resources(baseline, [baseline | {field: value}], 1)
 
     def test_missing_descriptor_capability_is_explicit(self):
-        profile.check_resources({"tasks": 1, "descriptors": None, "traced_bytes": 1},
-                                [{"tasks": 1, "descriptors": None, "traced_bytes": 2}], 1)
+        profile.check_resources({"tasks": 1, "descriptors": None, "traced_bytes": 1, "peak_rss_bytes": 1},
+                                [{"tasks": 1, "descriptors": None, "traced_bytes": 2, "peak_rss_bytes": 1}], 1)
