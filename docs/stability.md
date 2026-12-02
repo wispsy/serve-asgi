@@ -30,11 +30,11 @@ Transport backpressure and cooperative asyncio deadlines cannot preempt blocking
 
 ```sh
 uv run --locked python -W error -m unittest discover -s tests -p test_public_api.py -v
-gh workflow run ci.yaml --ref test/ASGI-12-stable-guarantees
-gh workflow run protocol.yaml --ref test/ASGI-12-stable-guarantees
-gh workflow run security.yaml --ref test/ASGI-12-stable-guarantees -f cases=1000 -f seed=1729
-gh workflow run load.yaml --ref test/ASGI-12-stable-guarantees -f seconds=120 -f connections=16
-gh workflow run application.yaml --ref test/ASGI-12-stable-guarantees
+gh workflow run ci.yaml --ref main
+gh workflow run protocol.yaml --ref main
+gh workflow run security.yaml --ref main -f cases=1000 -f seed=1729
+gh workflow run load.yaml --ref main -f seconds=120 -f connections=16
+gh workflow run application.yaml --ref main
 ```
 
 The source/wheel/source-archive matrix runs on Linux/macOS with empty base runtime dependencies, metadata/license/console smokes, HTTP and WebSocket comparison. Independent workflows retain frozen Autobahn reports, seeded framing/proxy/ingress security evidence, 120 seconds per HTTP/SSE/WebSocket load lane and installed Pretty Notebook/nginx/prior-stack rollback. The application workflow also builds the selected runner and gateway wheels and runs the four-worker IPC/shared-state/restoration topology with this candidate server; its separate composition receipt identifies all wheel hashes. The runner and gateway stable qualification issues supply their own composition, restoration and delivery receipts. Keep exact run URLs/head SHAs, artifact hashes and workload settings in the owning issue/PR; selected-revision qualification requires all applicable gates to pass.
