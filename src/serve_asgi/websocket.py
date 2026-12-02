@@ -325,8 +325,8 @@ class WebSocket:
             if not application.done():
                 await asyncio.wait((application,), timeout=self.config.timeout_shutdown)
         except asyncio.CancelledError:
-            if self.accepted.is_set() and not self.closed.is_set():
-                await self.close(1001, "server shutdown")
+            self.closed.set()
+            self.writer.transport.abort()
             raise
         finally:
             self.closed.set()
