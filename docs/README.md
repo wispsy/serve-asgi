@@ -42,3 +42,7 @@ Server("serve_asgi.demo:app", Config(port=8000)).run()
 HTTP/1.1 persistence, incremental/chunked bodies, expectations, trailers and streaming are described in [the HTTP guide](http.md). The original one-request foundation profile remains recorded in the initial qualification guide as historical evidence.
 
 [WebSocket behavior and qualification](websocket.md) defines ASGI events, framing, close semantics and the optional external test profile.
+
+[Listeners, TLS and proxy trust](listeners.md) covers injected Unix/inherited sockets, ownership and explicit reverse proxy trust.
+
+[Resource budgets and graceful shutdown](operations.md) describes flow control, lifecycle health and redacted event hooks.

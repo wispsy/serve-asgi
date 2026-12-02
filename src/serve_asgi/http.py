@@ -147,7 +147,7 @@ class Body:
         self.delivered = False
         self.notified_disconnect = False
         self.response_done = asyncio.Event()
-        self.deadline = asyncio.get_running_loop().time() + config.timeout_request
+        self.deadline = asyncio.get_running_loop().time() + config.timeout_body
         self.total = self.chunk_remaining = self.extension_bytes = 0
         self.trailers = []
         self.failed = False
@@ -170,8 +170,12 @@ class Body:
         if self.done:
             return b""
         if self.expect and not self.continued and not self.response_started:
-            self.writer.write(b"HTTP/1.1 100 Continue\r\n\r\n")
-            await self.writer.drain()
+            try:
+                async with asyncio.timeout(self.config.timeout_write):
+                    self.writer.write(b"HTTP/1.1 100 Continue\r\n\r\n")
+                    await self.writer.drain()
+            except (OSError, TimeoutError) as exc:
+                raise ClientDisconnected("client cannot accept interim response") from exc
             self.continued = True
         if not self.chunked:
             data = await self._read(min(self.remaining, self.config.max_chunk_bytes))
@@ -264,9 +268,10 @@ def validate_response_headers(fields, limit, *, trailers=False):
 
 
 class Response:
-    def __init__(self, writer, config, scope, body, close):
+    def __init__(self, writer, config, scope, body, close, stopped=None):
         self.writer, self.config, self.scope, self.body = writer, config, scope, body
         self.close = close
+        self.stopped = stopped
         self.started = self.wire_started = self.complete = self.body_done = False
         self.status = self.sent = self.trailer_bytes = 0
         self.fields = []
@@ -337,6 +342,7 @@ class Response:
                     raise ValueError("response body does not match content-length")
             if not self.wire_started:
                 self.close |= self.body.failed or self.body.expect and not self.body.continued and not self.body.done
+                self.close |= self.stopped is not None and self.stopped.is_set()
                 self.chunked = not self.no_body and self.expected is None and (not self.close or self.trailers)
                 fields = list(self.fields)
                 if not any(k == b"date" for k, _ in fields):

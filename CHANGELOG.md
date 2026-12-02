@@ -1,5 +1,16 @@
 # Release notes
 
+## Operational budgets — unreleased
+
+- Admit TLS negotiations within the connection budget; cap global active requests and transport buffering.
+- Bound body/interim-output deadlines and abort remaining HTTP/WebSocket work at the global drain deadline.
+- Separate lifecycle liveness/readiness and expose immutable events with request/connection correlation.
+
+## Listener composition — unreleased
+
+- Unix and inherited TCP/Unix listeners with explicit ownership and safe path cleanup.
+- Injected platform TLS contexts, bounded handshakes and explicit reverse proxy address/scheme trust.
+
 ## WebSocket core — unreleased
 
 - RFC 6455 base framing and ASGI 2.5 messages, bounded queues, fragmentation, heartbeat and close handling.

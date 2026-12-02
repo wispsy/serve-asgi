@@ -5,10 +5,15 @@ import contextlib
 from http import HTTPStatus
 import logging
 import signal
+import ssl
+from uuid import uuid4
 
 from .config import Config
+from .diagnostics import ServerEvent, ServerStatus
 from .lifespan import Lifespan
 from .loading import load_app
+from .listeners import Listener
+from .proxy import apply_proxy
 from .types import ASGIApp
 from .http import Body, ClientDisconnected, HTTPError, Input, Response, parse_request, tokens
 from .websocket import WebSocket
@@ -19,25 +24,56 @@ logger = logging.getLogger(__name__)
 class Server:
     """Single-use TCP server with finite request and cooperative shutdown budgets."""
 
-    def __init__(self, app: str | ASGIApp, config: Config | None = None) -> None:
+    def __init__(self, app: str | ASGIApp, config: Config | None = None, *, listener: Listener | None = None, ssl_context: ssl.SSLContext | None = None, observer=None) -> None:
         self.app = load_app(app)
         self.config = config or Config()
+        if ssl_context is not None and (not isinstance(ssl_context, ssl.SSLContext) or ssl_context.protocol != ssl.PROTOCOL_TLS_SERVER):
+            raise ValueError("ssl_context must be an SSLContext for TLS servers")
+        self.listener, self.ssl_context = listener, ssl_context
         self.started = asyncio.Event()
-        self.address: tuple | None = None
+        self.address: tuple | str | None = None
         self._stop = asyncio.Event()
         self._tasks: set[asyncio.Task] = set()
         self._listener: asyncio.Server | None = None
         self._lifespan = Lifespan(self.app, self.config)
         self._used = False
+        self._cleanup_listener = lambda: None
+        self._writers = set()
+        self._live = False
+        self._requests = self._accepted = self._rejected = self._completed = 0
+        self._observer = observer
+
+    @property
+    def status(self) -> ServerStatus:
+        return ServerStatus(self._live, self.started.is_set() and not self._stop.is_set(),
+                            self._live and self._stop.is_set(), len(self._writers), self._requests,
+                            self._accepted, self._rejected, self._completed)
+
+    def _emit(self, name, connection_id=None, request_id=None):
+        event = ServerEvent(name, connection_id, request_id, self.status)
+        logger.info(name, extra={"connection_id": connection_id, "request_id": request_id,
+                                "connections": event.status.connections, "requests": event.status.requests})
+        if self._observer is not None:
+            try:
+                self._observer(event)
+            except Exception:
+                logger.error("Serving observer failed")
 
     def shutdown(self) -> None:
         """Request a drain from the serving event loop."""
         self._stop.set()
+        if self._listener is not None:
+            self._listener.close()
 
     def _accept(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         if self._stop.is_set() or len(self._tasks) >= self.config.limit_concurrency:
-            writer.close()
+            self._rejected += 1
+            writer.transport.abort()
+            self._emit("connection.rejected")
             return
+        writer.transport.set_write_buffer_limits(high=self.config.write_buffer_bytes, low=self.config.write_buffer_bytes // 2)
+        self._writers.add(writer)
+        self._accepted += 1
         task = asyncio.create_task(self._handle(reader, writer))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
@@ -46,35 +82,50 @@ class Server:
         if self._used:
             raise RuntimeError("Server instances can only serve once")
         self._used = True
+        self._live = True
         try:
             await self._lifespan.start()
             loop = asyncio.get_running_loop()
             def protocol():
-                reader = Input(self.config.max_header_bytes)
+                reader = Input(self.config.read_buffer_bytes)
                 return asyncio.StreamReaderProtocol(reader, self._accept, loop=loop)
-            self._listener = await loop.create_server(
-                protocol, self.config.host, self.config.port, backlog=self.config.limit_concurrency,
-            )
+            # Admission precedes TLS so unauthenticated handshakes consume the same budget.
+            options = {}
+            if self.listener is None:
+                self._listener = await loop.create_server(
+                    protocol, self.config.host, self.config.port, backlog=self.config.limit_concurrency, **options,
+                )
+            else:
+                self._listener, self._cleanup_listener = await self.listener.start(loop, protocol, self.config, **options)
             self.address = self._listener.sockets[0].getsockname()
             self.started.set()
-            logger.info("Listening on %s", self.address)
+            self._emit("server.ready")
             await self._stop.wait()
         finally:
             self._stop.set()
+            self._emit("server.draining")
             if self._listener is not None:
                 self._listener.close()
             if self._tasks:
                 _, pending = await asyncio.wait(self._tasks, timeout=self.config.timeout_shutdown)
                 for task in pending:
                     task.cancel()
+                if pending:
+                    for writer in tuple(self._writers):
+                        writer.transport.abort()
                 await asyncio.gather(*pending, return_exceptions=True)
             if self._listener is not None:
                 await self._listener.wait_closed()
-            await self._lifespan.stop()
+            try:
+                await self._lifespan.stop()
+            finally:
+                self._cleanup_listener()
+                self._live = False
+                self._emit("server.stopped")
 
     async def _error(self, writer: asyncio.StreamWriter, status: int) -> None:
         with contextlib.suppress(OSError, TimeoutError):
-            async with asyncio.timeout(self.config.timeout_shutdown):
+            async with asyncio.timeout(self.config.timeout_write):
                 writer.write(f"HTTP/1.1 {status} {HTTPStatus(status).phrase}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n".encode("ascii"))
                 await writer.drain()
 
@@ -105,8 +156,25 @@ class Server:
 
     async def _handle(self, reader, writer):
         response = None
+        connection_id = uuid4().hex
+        request_id = None
+        active = False
+        self._emit("connection.opened", connection_id)
         try:
+            if self.ssl_context is not None:
+                try:
+                    await writer.start_tls(self.ssl_context, ssl_handshake_timeout=self.config.timeout_tls_handshake,
+                                           ssl_shutdown_timeout=self.config.timeout_tls_shutdown)
+                    writer.transport.set_write_buffer_limits(high=self.config.write_buffer_bytes, low=self.config.write_buffer_bytes // 2)
+                except (OSError, TimeoutError):
+                    self._emit("tls.failed", connection_id)
+                    return
             for number in range(self.config.max_requests):
+                if active:
+                    self._requests -= 1
+                    self._completed += 1
+                    self._emit("request.completed", connection_id, request_id)
+                    active = False
                 if self._stop.is_set():
                     break
                 response = None
@@ -117,7 +185,21 @@ class Server:
                         raise HTTPError(400) from exc
                     break
                 scope, length, chunked, expect, close = parse_request(head, self.config)
-                scope.update(client=writer.get_extra_info("peername")[:2], server=writer.get_extra_info("sockname")[:2], state=self._lifespan.state.copy())
+                peer, local = writer.get_extra_info("peername"), writer.get_extra_info("sockname")
+                scope.update(client=peer[:2] if isinstance(peer, tuple) else None,
+                             server=local[:2] if isinstance(local, tuple) else None,
+                             scheme="https" if writer.get_extra_info("ssl_object") is not None else "http",
+                             state=self._lifespan.state.copy())
+                apply_proxy(scope, self.config.trusted_proxies)
+                if self._requests >= self.config.limit_requests:
+                    self._rejected += 1
+                    self._emit("request.rejected", connection_id)
+                    raise HTTPError(503)
+                request_id = uuid4().hex
+                scope["extensions"] = {"serve_asgi.correlation": {"connection_id": connection_id, "request_id": request_id}}
+                self._requests += 1
+                active = True
+                self._emit("request.started", connection_id, request_id)
                 upgrades = [v.lower() for k, v in scope["headers"] if k == b"upgrade"]
                 if upgrades:
                     if b"websocket" not in tokens(upgrades):
@@ -127,7 +209,7 @@ class Server:
                     await WebSocket(self.app, scope, reader, writer, self.config, self._stop).run()
                     break
                 body = Body(reader, writer, self.config, length, chunked, expect)
-                response = Response(writer, self.config, scope, body, close or number + 1 == self.config.max_requests)
+                response = Response(writer, self.config, scope, body, close or number + 1 == self.config.max_requests, self._stop)
                 deadline = asyncio.timeout(self.config.timeout_response)
                 try:
                     async with deadline:
@@ -153,10 +235,16 @@ class Server:
             if response is None or not response.wire_started:
                 await self._error(writer, 500)
         finally:
+            if active:
+                self._requests -= 1
+                self._completed += 1
+                self._emit("request.completed", connection_id, request_id)
             writer.close()
             with contextlib.suppress(OSError, TimeoutError):
                 async with asyncio.timeout(self.config.timeout_shutdown):
                     await writer.wait_closed()
+            self._writers.discard(writer)
+            self._emit("connection.closed", connection_id)
 
     def run(self) -> None:
         async def serve_with_signals() -> None:
