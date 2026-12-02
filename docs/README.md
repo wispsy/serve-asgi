@@ -54,3 +54,5 @@ HTTP/1.1 persistence, incremental/chunked bodies, expectations, trailers and str
 [Load and soak qualification](load.md) records workloads, measurement scope, resource gates and repeatable baselines.
 
 [Configuration and operator guide](operator-guide.md) covers strict TOML/CLI precedence, redacted diagnostics, certificates, tuning and incident/upgrade exercises.
+
+[Core compatibility and guarantees](stability.md) records the v1 API, supported protocol/platform matrix and stable qualification boundaries.
