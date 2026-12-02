@@ -1,0 +1,74 @@
+name: WebSocket protocol
+
+on:
+  pull_request:
+    paths:
+      - src/serve_asgi/**
+      - tests/autobahn/**
+      - scripts/autobahn_server.py
+      - scripts/check_autobahn.py
+      - .github/workflows/protocol.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: websocket-protocol-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  autobahn:
+    name: Autobahn (core)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
+      - name: Install project
+        run: |
+          python -m pip install uv==0.13.9
+          uv sync --locked
+      - name: Start loopback echo target
+        run: |
+          uv run --locked python scripts/autobahn_server.py > "$RUNNER_TEMP/serve-websocket.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/serve-websocket.pid"
+          python - <<'PY'
+          import socket,time
+          deadline=time.monotonic()+15
+          while True:
+              try:
+                  with socket.create_connection(('127.0.0.1',9001),timeout=1):
+                      break
+              except OSError:
+                  if time.monotonic()>deadline:
+                      raise
+                  time.sleep(0.1)
+          PY
+      - name: Run frozen official core profile
+        run: |
+          mkdir -p reports/autobahn
+          chmod 777 reports/autobahn
+          docker run --rm --network host \
+            -v "$PWD/tests/autobahn:/config:ro" -v "$PWD/reports/autobahn:/reports" \
+            crossbario/autobahn-testsuite@sha256:519915fb568b04c9383f70a1c405ae3ff44ab9e35835b085239c258b6fac3074 \
+            wstest -m fuzzingclient -s /config/fuzzingclient.json
+          python scripts/check_autobahn.py
+      - name: Stop target
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/serve-websocket.pid"; then
+            kill -TERM "$(cat "$RUNNER_TEMP/serve-websocket.pid")" || true
+          fi
+      - name: Retain protocol reports
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: websocket-protocol
+          path: |
+            reports/autobahn/
+            ${{ runner.temp }}/serve-websocket.log

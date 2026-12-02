@@ -1,5 +1,15 @@
 # Release notes
 
+## WebSocket core — unreleased
+
+- RFC 6455 base framing and ASGI 2.5 messages, bounded queues, fragmentation, heartbeat and close handling.
+- Independent client/server interoperability and a pinned Autobahn core workflow.
+
+## Core HTTP — unreleased
+
+- Persistent ordered HTTP/1.1, incremental/chunked input, expectations, trailers, SSE and bounded file streaming.
+- Separate input, response, idle and write deadlines; transport EOF observation preserves pipelined bytes.
+
 ## 0.1.0 — qualified foundation, unreleased
 
 - Standalone Python >=3.14 package with no external runtime dependencies.

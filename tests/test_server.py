@@ -29,6 +29,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     async def request(self, server, chunks):
         reader, writer = await asyncio.open_connection(*server.address[:2])
         try:
+            wire = b"".join(chunks)
+            if b"connection:" not in wire.partition(b"\r\n\r\n")[0].lower():
+                wire = wire.replace(b"\r\n\r\n", b"\r\nConnection: close\r\n\r\n", 1)
+            chunks = [wire[i:i + 7] for i in range(0, len(wire), 7)] if len(chunks) > 1 else [wire]
             for chunk in chunks:
                 writer.write(chunk)
                 await writer.drain()
@@ -68,13 +72,12 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             (b"GET / HTTP/1.1\r\nHost: a\r\nHost: b\r\n\r\n", 400),
             (b"GET / HTTP/1.1\r\nHost: a\r\nContent-Length: 1\r\nContent-Length: 1\r\n\r\nx", 400),
             (b"GET / HTTP/1.1\r\nHost: a\r\nContent-Length: 1\r\nTransfer-Encoding: chunked\r\n\r\nx", 400),
-            (b"GET / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n", 501),
             (b"GET / HTTP/1.1\r\nHost: a\r\nContent-Length: +1\r\n\r\n", 400),
             (b"GET / HTTP/1.1\r\nHost: a\r\nContent-Length: 5\r\n\r\n", 413),
-            (b"GET / HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\n\r\n", 417),
-            (b"GET / HTTP/1.1\r\nHost: a\r\nUpgrade: websocket\r\n\r\n", 501),
+            (b"GET / HTTP/1.1\r\nHost: a\r\nExpect: unsupported\r\n\r\n", 417),
+            (b"GET / HTTP/1.1\r\nHost: a\r\nUpgrade: unsupported\r\n\r\n", 501),
             (b"GET / HTTP/1.0\r\nHost: a\r\n\r\n", 505),
-            (b"GET http://host/ HTTP/1.1\r\nHost: a\r\n\r\n", 400),
+            (b"GET ftp://host/ HTTP/1.1\r\nHost: a\r\n\r\n", 400),
             (b"GET /bad%XX HTTP/1.1\r\nHost: a\r\n\r\n", 400),
             (b"GET / HTTP/1.1\r\nHost: bad host\r\n\r\n", 400),
             (b"GET / HTTP/1.1\r\nHost: a\r\n folded\r\n\r\n", 400),
@@ -93,7 +96,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(response.startswith(b"HTTP/1.1 408"))
 
     async def test_incomplete_body_on_half_closed_connection(self):
-        server, _ = await self.start()
+        async def consuming(scope, receive, send):
+            await receive()
+            await respond(scope, receive, send)
+        server, _ = await self.start(consuming)
         reader, writer = await asyncio.open_connection(*server.address[:2])
         writer.write(b"POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3\r\n\r\nx")
         await writer.drain()
@@ -159,8 +165,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(response.startswith(b"HTTP/1.1 500"))
 
     async def test_socket_reset_during_body_read_is_a_quiet_disconnect(self):
-        async def forbidden(*args):
-            self.fail("incomplete request reached application")
+        async def forbidden(scope, receive, send):
+            await receive()
+            self.fail("incomplete request body was delivered")
 
         server, _ = await self.start(forbidden)
         with self.assertNoLogs("serve_asgi.server", level="ERROR"):

@@ -3,6 +3,8 @@
 import asyncio
 import contextlib
 import json
+import http.client
+import io
 import logging
 
 
@@ -30,10 +32,12 @@ async def application(scope, receive, send):
         "body": body.hex(), "ready": scope["state"]["ready"],
         "cookies": [v.decode("latin1") for k, v in scope["headers"] if k == b"cookie"],
     }, sort_keys=True).encode()
-    await send({"type": "http.response.start", "status": 200, "headers": [
-        (b"content-length", str(len(payload)).encode()), (b"content-type", b"application/json"),
+    fields = [(b"content-type", b"application/json"),
         (b"set-cookie", b"one=1"), (b"set-cookie", b"two=2"),
-    ]})
+    ]
+    if scope["path"] != "/stream":
+        fields.append((b"content-length", str(len(payload)).encode()))
+    await send({"type": "http.response.start", "status": 200, "headers": fields})
     middle = len(payload) // 2
     await send({"type": "http.response.body", "body": payload[:middle], "more_body": True})
     await send({"type": "http.response.body", "body": payload[middle:]})
@@ -64,6 +68,9 @@ async def exercise(backend="serve-asgi"):
         ("cookies", b"GET / HTTP/1.1\r\nHost: localhost\r\nCookie: one=1\r\nCookie: two=2\r\n", b""),
         ("head", b"HEAD / HTTP/1.1\r\nHost: localhost\r\n", b""),
         ("empty", b"GET /empty HTTP/1.1\r\nHost: localhost\r\n", b""),
+        ("chunked", b"POST / HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n", b"2\r\nhe\r\n3\r\nllo\r\n0\r\n\r\n"),
+        ("continue", b"POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\nExpect: 100-continue\r\n", b"hello"),
+        ("stream", b"GET /stream HTTP/1.1\r\nHost: localhost\r\n", b""),
     ]
     rows = []
     try:
@@ -76,15 +83,19 @@ async def exercise(backend="serve-asgi"):
                     await writer.drain()
                     await asyncio.sleep(0)
                 response = await asyncio.wait_for(reader.read(), 5)
-                head, _, payload = response.partition(b"\r\n\r\n")
-                status = int(head.split(b" ", 2)[1])
-                values = [line.partition(b":")[2].strip().decode() for line in head.split(b"\r\n")[1:] if line.lower().startswith(b"set-cookie:")]
+                class Socket:
+                    def makefile(self, *args):
+                        return io.BytesIO(response)
+                parsed = http.client.HTTPResponse(Socket(), method="HEAD" if name == "head" else "GET")
+                parsed.begin()
+                status, payload = parsed.status, parsed.read()
+                values = parsed.headers.get_all("set-cookie", [])
                 assert status == (204 if name == "empty" else 200)
                 if name in ("head", "empty"):
                     assert not payload
                 else:
                     data = json.loads(payload)
-                    assert data["body"] == body.hex() and data["ready"] is True
+                    assert data["body"] == (b"hello" if name == "chunked" else body).hex() and data["ready"] is True
                     if name == "cookies":
                         assert data["cookies"] == ["one=1", "two=2"]
                 rows.append({"case": name, "status": status, "body": payload.decode(), "set-cookie": values})
