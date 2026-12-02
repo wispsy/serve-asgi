@@ -1,5 +1,10 @@
 # Release notes
 
+## Sustained load qualification — unreleased
+
+- Isolated HTTP/SSE/WebSocket workloads with correctness, latency, task, descriptor, memory and drain gates.
+- Linux/macOS short PR checks, extended main/scheduled/manual profiles and retained failure receipts.
+
 ## Security qualification — unreleased
 
 - Frozen and seeded HTTP/WebSocket rejection corpora, sentinel pipeline guards and response-splitting regression coverage.
@@ -37,4 +42,4 @@
 - Documented HTTP/ASGI scopes, bounded framing, application failures, deadlines and cooperative draining.
 - Locked build, Linux/macOS checks, isolated wheel/source execution and OIDC publishing workflow.
 
-This source label does not indicate a PyPI release. Production conformance, sustained-load guarantees and application deployment remain later qualification gates. See the coordinated implementation plan and the v0.1 qualification guide.
+This source label does not indicate a PyPI release. Qualification receipts cover their declared workloads and durations; stable operational support and application deployment have separate gates. See the coordinated implementation plan and the qualification guides.

@@ -50,3 +50,5 @@ HTTP/1.1 persistence, incremental/chunked bodies, expectations, trailers and str
 [Pretty Notebook staging qualification](prettynb-staging.md) records the pinned installed application, private ingress profile and retained server rollback.
 
 [Protocol and security gates](security-qualification.md) describes frozen/seeded corpora, nginx/reference agreement and scheduled protocol evidence.
+
+[Load and soak qualification](load.md) records workloads, measurement scope, resource gates and repeatable baselines.
