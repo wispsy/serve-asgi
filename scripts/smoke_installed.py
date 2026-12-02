@@ -21,3 +21,13 @@ async def smoke():
         server.shutdown()
         await asyncio.wait_for(task, 3)
 asyncio.run(smoke())
+
+import runpy
+from pathlib import Path
+profile = runpy.run_path(str(Path(__file__).with_name("http_profile.py")))
+assert len(asyncio.run(profile["exercise"]())) == 6
+
+import subprocess
+import sys
+result = subprocess.run([sys.executable, "-I", "-m", 'serve_asgi', *['--check-app', 'serve_asgi:missing']], capture_output=True)
+assert result.returncode == 2

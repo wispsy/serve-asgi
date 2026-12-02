@@ -40,3 +40,13 @@ jobs:
         run: |
           uv build
           uv run --locked python scripts/check_distributions.py
+      - name: Compare the supported HTTP profile
+        if: matrix.os == 'ubuntu-latest'
+        run: uv run --locked --group qualification python scripts/compare_http.py --output reports/http-profile.json
+      - name: Retain HTTP compatibility transcript
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: http-compatibility
+          path: reports/http-profile.json
+          if-no-files-found: error
