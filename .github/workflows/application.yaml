@@ -46,6 +46,18 @@ jobs:
           ref: 1661b61229f4347e4aee3f62bedcf12c80443654
           path: .qualification/prettynb
           persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: wispsy/serve-runner
+          ref: f0c6788250bf3777f7eb2ca108e66f9963127685
+          path: .qualification/runner
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: wispsy/serve-gateway
+          ref: 83c62090788d3a7dc23c4f3452e4c881ee3556d7
+          path: .qualification/gateway
+          persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.14"
@@ -53,14 +65,20 @@ jobs:
         run: |
           python -m pip install uv==0.13.9
           uv build --wheel --out-dir "$RUNNER_TEMP/asgi-artifacts"
-          python scripts/prepare_prettynb.py --source .qualification/prettynb --directory "$RUNNER_TEMP/prettynb-profile" --serving-wheel "$RUNNER_TEMP/asgi-artifacts/serve_asgi-0.1.0-py3-none-any.whl"
+          uv build .qualification/runner --wheel --out-dir "$RUNNER_TEMP/asgi-artifacts"
+          uv build .qualification/gateway --wheel --out-dir "$RUNNER_TEMP/asgi-artifacts"
+          python scripts/prepare_prettynb.py --source .qualification/prettynb --directory "$RUNNER_TEMP/prettynb-profile" --serving-wheel "$RUNNER_TEMP/asgi-artifacts/serve_asgi-0.1.0-py3-none-any.whl" --extra-wheel "$RUNNER_TEMP/asgi-artifacts/serve_runner-0.1.0-py3-none-any.whl" --extra-wheel "$RUNNER_TEMP/asgi-artifacts/serve_gateway-0.1.0-py3-none-any.whl"
           python scripts/build_ingress.py "$RUNNER_TEMP/qualification-ingress"
       - name: Qualify application, ingress and rollback
         run: python scripts/qualify_prettynb.py --manifest "$RUNNER_TEMP/prettynb-profile/manifest.json" --nginx "$RUNNER_TEMP/qualification-ingress/nginx-1.30.8/objs/nginx" --output reports/prettynb.json
+      - name: Qualify integrated worker, IPC, restoration and rollback topology
+        run: '"$RUNNER_TEMP/prettynb-profile/candidate/bin/python" .qualification/runner/scripts/qualify_prettynb.py --manifest "$RUNNER_TEMP/prettynb-profile/manifest.json" --asgi-source "$GITHUB_WORKSPACE" --gateway-source .qualification/gateway --nginx "$RUNNER_TEMP/qualification-ingress/nginx-1.30.8/objs/nginx" --output reports/composition.json'
       - name: Retain source and artifact evidence
         if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: prettynb-${{ matrix.os }}
-          path: reports/prettynb.json
+          path: |
+            reports/prettynb.json
+            reports/composition.json
           if-no-files-found: error
