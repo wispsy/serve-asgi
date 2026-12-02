@@ -45,9 +45,13 @@ def hardware():
     return {"cpu_model": cpu, "logical_cpus": os.cpu_count(), "memory_bytes": memory}
 
 
+class GateFailure(AssertionError):
+    """A fixed fixture gate name, safe to retain in failure receipts."""
+
+
 def require(value, label):
     if not value:
-        raise AssertionError(label)
+        raise GateFailure(label)
 
 
 def latency(values):
@@ -159,6 +163,7 @@ async def close(writer):
 async def lane(kind, address, seconds, connections, sample, report):
     values, samples = deque(maxlen=4096), deque(maxlen=256)
     counts = [0] * connections
+    report[kind] = data = {"operations": 0, "trends": []}
     started = time.monotonic()
     deadline = started + seconds
 
@@ -189,7 +194,11 @@ async def lane(kind, address, seconds, connections, sample, report):
     try:
         async with asyncio.timeout(seconds + 10):
             while any(not task.done() for task in tasks):
+                for task in tasks:
+                    if task.done():
+                        task.result()
                 samples.append(await sample())
+                data.update(operations=sum(counts), trends=list(samples))
                 await asyncio.sleep(0.25)
             await asyncio.gather(*tasks)
     finally:
@@ -197,9 +206,9 @@ async def lane(kind, address, seconds, connections, sample, report):
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
     elapsed = time.monotonic() - started
-    report[kind] = {"operations": sum(counts), "elapsed_seconds": elapsed,
+    data.update({"operations": sum(counts), "elapsed_seconds": elapsed,
                     "operations_per_second": sum(counts) / elapsed, "latency": latency(values),
-                    "trends": list(samples)}
+                    "trends": list(samples)})
     require(all(counts), "each client must progress")
     require(report[kind]["latency"]["p99_seconds"] <= BUDGETS["p99_seconds"], "latency budget")
 
@@ -251,6 +260,7 @@ async def exercise(args, report):
             await close(writer)
         links.clear()
         retained = []
+        report["retained"] = retained
         for kind in ("http", "sse", "websocket"):
             await lane(kind, address, args.seconds, args.connections, query, report)
             await asyncio.sleep(0.1)
@@ -308,6 +318,8 @@ def main():
         report["passed"] = True
     except BaseException as exc:
         report["failure"] = type(exc).__name__
+        if isinstance(exc, GateFailure):
+            report["gate"] = str(exc)
         raise
     finally:
         args.output.parent.mkdir(parents=True, exist_ok=True)
