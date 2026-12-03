@@ -67,7 +67,7 @@ jobs:
           uv build --wheel --out-dir "$RUNNER_TEMP/asgi-artifacts"
           uv build .qualification/runner --wheel --out-dir "$RUNNER_TEMP/asgi-artifacts"
           uv build .qualification/gateway --wheel --out-dir "$RUNNER_TEMP/asgi-artifacts"
-          python scripts/prepare_prettynb.py --source .qualification/prettynb --directory "$RUNNER_TEMP/prettynb-profile" --serving-wheel "$RUNNER_TEMP/asgi-artifacts/serve_asgi-0.1.0-py3-none-any.whl" --extra-wheel "$RUNNER_TEMP/asgi-artifacts/serve_runner-0.1.0-py3-none-any.whl" --extra-wheel "$RUNNER_TEMP/asgi-artifacts/serve_gateway-0.1.0-py3-none-any.whl"
+          python scripts/prepare_prettynb.py --source .qualification/prettynb --directory "$RUNNER_TEMP/prettynb-profile" --serving-wheel "$RUNNER_TEMP/asgi-artifacts"/serve_asgi-*.whl --extra-wheel "$RUNNER_TEMP/asgi-artifacts"/serve_runner-*.whl --extra-wheel "$RUNNER_TEMP/asgi-artifacts"/serve_gateway-*.whl
           python scripts/build_ingress.py "$RUNNER_TEMP/qualification-ingress"
       - name: Qualify application, ingress and rollback
         run: python scripts/qualify_prettynb.py --manifest "$RUNNER_TEMP/prettynb-profile/manifest.json" --nginx "$RUNNER_TEMP/qualification-ingress/nginx-1.30.8/objs/nginx" --output reports/prettynb.json
