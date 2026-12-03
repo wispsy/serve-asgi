@@ -2,9 +2,17 @@
 
 A composable ASGI application server with explicit protocol and resource guarantees.
 
-Python >=3.14. Linux and macOS are the initial qualification targets. No external Python runtime dependencies. The current 0.1.0 source label is unreleased; the initial APIs are a bounded developer foundation.
+Python >=3.14, with CPython 3.14 on Linux and macOS qualified. No external Python runtime dependencies. Version 1.0.0 establishes the documented stable core API and compatibility policy.
 
 See [getting started and supported behavior](docs/README.md), the [coordinated implementation plan](IMPLEMENTATION_PLAN.md), and [Project 32](https://github.com/orgs/wispsy/projects/32).
+
+Install the stable release with Python 3.14+:
+
+```sh
+python -m pip install serve-asgi==1.0.0
+```
+
+For source development:
 
 ```sh
 uv sync --locked

@@ -14,7 +14,7 @@ The production dependency locks in `apps/web/` remain authoritative. Preparation
 
 ```sh
 uv build --wheel --out-dir /tmp/asgi-artifacts
-python scripts/prepare_prettynb.py --source /path/to/prettynb --directory /tmp/prettynb-profile --serving-wheel /tmp/asgi-artifacts/serve_asgi-0.1.0-py3-none-any.whl
+python scripts/prepare_prettynb.py --source /path/to/prettynb --directory /tmp/prettynb-profile --serving-wheel /tmp/asgi-artifacts/serve_asgi-1.0.0-py3-none-any.whl
 python scripts/build_ingress.py /tmp/qualification-ingress
 python scripts/qualify_prettynb.py --manifest /tmp/prettynb-profile/manifest.json --nginx /tmp/qualification-ingress/nginx-1.30.8/objs/nginx --output reports/prettynb.json
 ```
