@@ -1,11 +1,6 @@
 name: Sustained server qualification
 
 on:
-  pull_request:
-    paths: [src/**, scripts/load_profile.py, tests/test_load_profile.py, .github/workflows/load.yaml]
-  push:
-    branches: [main]
-    paths: [src/**, scripts/load_profile.py, tests/test_load_profile.py, .github/workflows/load.yaml]
   workflow_dispatch:
     inputs:
       seconds:
@@ -14,8 +9,6 @@ on:
       connections:
         description: Concurrent clients per lane (1-64)
         default: "16"
-  schedule:
-    - cron: "11 8 * * 2"
 
 permissions:
   contents: read

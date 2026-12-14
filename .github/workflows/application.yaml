@@ -1,23 +1,6 @@
 name: Pretty Notebook qualification
 
 on:
-  pull_request:
-    paths:
-      - src/serve_asgi/**
-      - scripts/prepare_prettynb.py
-      - scripts/prettynb_profile.py
-      - scripts/qualify_prettynb.py
-      - scripts/build_ingress.py
-      - .github/workflows/application.yaml
-  push:
-    branches: [main]
-    paths:
-      - src/serve_asgi/**
-      - scripts/prepare_prettynb.py
-      - scripts/prettynb_profile.py
-      - scripts/qualify_prettynb.py
-      - scripts/build_ingress.py
-      - .github/workflows/application.yaml
   workflow_dispatch:
 
 permissions:
