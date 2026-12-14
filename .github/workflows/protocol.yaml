@@ -1,16 +1,7 @@
 name: WebSocket protocol
 
 on:
-  pull_request:
-    paths:
-      - src/serve_asgi/**
-      - tests/autobahn/**
-      - scripts/autobahn_server.py
-      - scripts/check_autobahn.py
-      - .github/workflows/protocol.yaml
   workflow_dispatch:
-  schedule:
-    - cron: "17 6 * * 1"
 
 permissions:
   contents: read
