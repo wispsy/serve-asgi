@@ -15,15 +15,15 @@ dependencies = []
 serve-asgi = "serve_asgi:main"
 
 [build-system]
-requires = ["uv_build>=0.13.9,<0.14.0"]
-build-backend = "uv_build"
+requires = ["evok-build==0.2.0"]
+build-backend = "evok_build.backend"
 
 [project.urls]
 Repository = "https://github.com/wispsy/serve-asgi"
 Issues = "https://github.com/wispsy/serve-asgi/issues"
 Documentation = "https://github.com/wispsy/serve-asgi/tree/main/docs"
 
-[tool.uv.build-backend]
+[tool.evok-build]
 source-include = ["tests/**", "docs/**", "scripts/**", "IMPLEMENTATION_PLAN.md", "CHANGELOG.md", "SECURITY.md"]
 
 [dependency-groups]
