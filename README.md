@@ -1,4 +1,12 @@
-# serve-asgi
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/wispsy/serve-asgi/main/docs/assets/serve-asgi-avatar.png" width="75" alt="serve-asgi mark" /></td>
+    <td>
+      <h1>serve-asgi</h1>
+      <a href="https://pypi.org/project/serve-asgi/"><img src="https://img.shields.io/pypi/v/serve-asgi" alt="PyPI version" /></a>
+    </td>
+  </tr>
+</table>
 
 A composable ASGI application server with explicit protocol and resource guarantees.
 
@@ -6,10 +14,13 @@ Python >=3.14, with CPython 3.14 on Linux and macOS qualified. No external Pytho
 
 See [getting started and supported behavior](docs/README.md), the [coordinated implementation plan](IMPLEMENTATION_PLAN.md), and [Project 32](https://github.com/orgs/wispsy/projects/32).
 
-Install the stable release with Python 3.14+:
+## Quickstart
+
+Install the stable release with Python 3.14 or later and check the available commands.
 
 ```sh
 python -m pip install serve-asgi==1.0.0
+serve-asgi --help
 ```
 
 For source development:
